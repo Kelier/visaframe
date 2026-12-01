@@ -8,7 +8,7 @@ const SWISS_TOURISM_URL = 'https://www.schweiz-china.eda.admin.ch/dam/en/eda-cms
 const PROFILES: SchengenProfile[] = [
   {
     code: 'SCHENGEN', name: '申根通用', english: 'Schengen Area', referenceOnly: true,
-    scope: '短期 C 类 · 通用构图参考', background: '均匀浅色',
+    scope: '申根短期 C 类', background: '均匀浅色',
     notes: '此处采用常见的 35 × 45 毫米构图。纸照尺寸、背景及现场采集规则因受理领馆而异。明确主目的地后，请选择对应国家模板。',
     url: 'https://www.eeas.europa.eu/delegations/china/schengen-visa-application-process-essential-guide_en'
   },
@@ -62,7 +62,7 @@ const PROFILES: SchengenProfile[] = [
     url: 'https://mzv.gov.cz/jnp/en/information_for_aliens/supporting_documents_overview/photo.html'
   },
   {
-    code: 'DK', name: '丹麦', english: 'Denmark',
+    code: 'DK', scope: '签证申请 · 驻墨西哥使馆', name: '丹麦', english: 'Denmark',
     notes: '丹麦使馆的签证说明要求近 6 个月的 35 × 45 毫米照片，采用均匀的浅色背景。',
     url: 'https://um.dk/mexico/en/travel-and-residence/practical-information/visa/documents-for-a-visa-application/'
   },
@@ -82,12 +82,12 @@ const PROFILES: SchengenProfile[] = [
     url: 'https://island.is/en/get-a-visa/supporting-documents'
   },
   {
-    code: 'SE', name: '瑞典', english: 'Sweden',
+    code: 'SE', scope: '旅游签证 · 驻阿联酋使馆', name: '瑞典', english: 'Sweden',
     notes: '瑞典使领馆的旅游签证说明列有 35 × 45 毫米证件照。若由其他国家代收申请，按代办领馆清单准备。',
     url: 'https://www.swedenabroad.se/en/about-sweden-non-swedish-citizens/united-arab-emirates/going-to-sweden/visiting-sweden/tourist-visit--extra-documents'
   },
   {
-    code: 'BE', name: '比利时', english: 'Belgium', tone: 'white',
+    code: 'BE', scope: '旅游 C 类 · 驻黎巴嫩使馆', name: '比利时', english: 'Belgium', tone: 'white',
     notes: '使馆旅游 C 类清单采用 35 × 45 毫米的近期白底证件照。照片应清晰，并显示本人当前样貌。',
     url: 'https://lebanon.diplomatie.belgium.be/sites/default/files/2026-04/Checklist%20-%20Short%20stay%20Tourism%20Visa%2008.04.2026_2.pdf'
   },
@@ -102,12 +102,12 @@ const PROFILES: SchengenProfile[] = [
     url: 'https://mvep.gov.hr/consular-information-246396/visa-246397/246397'
   },
   {
-    code: 'EE', name: '爱沙尼亚', english: 'Estonia',
+    code: 'EE', scope: '签证申请 · 驻以色列使馆', name: '爱沙尼亚', english: 'Estonia',
     notes: '爱沙尼亚使馆列有近 6 个月的 35 × 45 毫米彩照。向代表爱沙尼亚的其他使领馆递交时，请查阅该受理处的清单。',
     url: 'https://telaviv.mfa.ee/applying-visa/'
   },
   {
-    code: 'HU', name: '匈牙利', english: 'Hungary', tone: 'white',
+    code: 'HU', scope: '旅游 C 类 · 驻塔什干使馆', name: '匈牙利', english: 'Hungary', tone: 'white',
     notes: '旅游 C 类签证材料列有一张近 6 个月的 35 × 45 毫米白底彩照，纸质打印后随材料递交。',
     url: 'https://taskent.mfa.gov.hu/en/tourism'
   },
@@ -122,7 +122,7 @@ const PROFILES: SchengenProfile[] = [
     url: 'https://www.llv.li/en/national-administration/migration-and-passport-office/visa'
   },
   {
-    code: 'LT', name: '立陶宛', english: 'Lithuania', tone: 'white',
+    code: 'LT', scope: '旅游签证 · 驻土耳其使馆', name: '立陶宛', english: 'Lithuania', tone: 'white',
     notes: '旅游签证清单要求 35 × 45 毫米白底彩照，脸部占 70%–80%，双眼可见。由其他国家代收时按代办处通知准备。',
     url: 'https://tr.mfa.lt/storage/tr/public/uploads/2025/04/schengen-touristic-new-2025-1.pdf'
   },
