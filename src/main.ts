@@ -212,11 +212,17 @@ async function generate():Promise<void>{
     if(token!==revision)return;
     const draft=makeCanvas(spec.width,spec.height);
     drawPhoto(draft,result,spec,{zoom:1,x:0,y:0});
-    const {inspectBackground,replaceBackground}=await import('./background');
-    if(!await inspectBackground(draft,spec))result=await replaceBackground(result,spec.fill);
-    if(token===revision){generated=result;resetCrop();notify('参考照片已生成，可调整构图并导出。');}
+    let message='参考照片已生成，可调整构图并导出。';
+    try{
+      const {inspectBackground,replaceBackground}=await import('./background');
+      if(!await inspectBackground(draft,spec))result=await replaceBackground(result,spec.fill);
+    }catch{
+      // 保留已生成的图片，避免本机背景处理失败后再次消耗生图配额。
+      message='照片已生成，本机背景检测未完成，请在预览中复核底色。';
+    }
+    if(token===revision){generated=result;resetCrop();notify(message);}
   }catch(error){
-    if(token===revision)notify(controller.signal.aborted?'生成超时，请稍后重试。':error instanceof TypeError?'无法连接 Google，请检查网络后重试。':error instanceof Error?error.message:'生成失败，请重试。');
+    if(token===revision)notify(controller.signal.aborted?'生成超时，请稍后重试。':error instanceof Error?error.message:'生成失败，请重试。');
   }finally{clearTimeout(timer);if(token===revision){working=false;generation=null;render();}}
 }
 /** 导出前复核自动检查和人工核验项目，使用实际画布生成文件。 */
