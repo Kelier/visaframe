@@ -1,3 +1,4 @@
+import {matchesTone} from './tones';
 import type { Spec } from './specs';
 
 export interface Crop { zoom: number; x: number; y: number }
@@ -25,11 +26,11 @@ export function cropRect(width:number,height:number,targetWidth:number,targetHei
   return {x,y,w,h};
 }
 /** 预览和导出共享同一幅无辅助线的照片。 */
-export function drawPhoto(canvas:HTMLCanvasElement,image:HTMLImageElement,spec:Spec,crop:Crop):void {
+export function drawPhoto(canvas:HTMLCanvasElement,image:HTMLImageElement,spec:Spec,crop:Crop,background = '#ffffff'):void {
   canvas.width = spec.width;
   canvas.height = spec.height;
   const ctx = canvas.getContext('2d',{willReadFrequently:true})!;
-  ctx.fillStyle = '#fff';
+  ctx.fillStyle = background;
   ctx.fillRect(0,0,canvas.width,canvas.height);
   ctx.imageSmoothingQuality = 'high';
   const rect = cropRect(image.naturalWidth,image.naturalHeight,spec.width,spec.height,crop);
@@ -42,7 +43,6 @@ export function checkBackground(canvas:HTMLCanvasElement, spec:Spec):boolean {
   const {width,height}=canvas;
   const pixels=canvas.getContext('2d')!.getImageData(0,0,width,height).data;
   let count=0, valid=0, sum=0, squared=0;
-  const minLight = spec.code==='SG' ? 240 : spec.code==='US' ? 220 : 190;
   for(let y=0;y<height*.55;y+=5){
     for(let x=0;x<width*.12;x+=5){
       for(const sampleX of [x,width-x-1]){
@@ -52,7 +52,7 @@ export function checkBackground(canvas:HTMLCanvasElement, spec:Spec):boolean {
         count++;
         sum+=light;
         squared+=light*light;
-        if(light>=minLight && Math.max(r,g,b)-Math.min(r,g,b)<(spec.code==='SG'?14:28)) valid++;
+        if(matchesTone(r,g,b,spec.tone)) valid++;
       }
     }
   }
@@ -75,10 +75,13 @@ export function setDpi(bytes:Uint8Array, dpi:number):Uint8Array<ArrayBuffer> {
 }
 /** 按模板编码 JPEG，文件过大时降低质量并再检查实际字节数。 */
 export async function encodePhoto(canvas:HTMLCanvasElement,spec:Spec):Promise<Blob>{
-  for(const quality of [.96,.91,.85,.77,.67,.55]){
+  for(const quality of (spec.minBytes ? [1,.98,.96,.91,.85,.77,.67,.55] : [.96,.91,.85,.77,.67,.55])){
     const blob=await new Promise<Blob|null>(resolve=>canvas.toBlob(resolve,'image/jpeg',quality));
     if(!blob)throw new Error('浏览器导出失败，请重新加载照片。');
     const bytes=setDpi(new Uint8Array(await blob.arrayBuffer()),spec.dpi);
+    if(spec.minBytes && bytes.length<spec.minBytes){
+      throw new Error('文件小于此渠道要求的下限，请换用细节更清晰的高分辨率原照。');
+    }
     if(!spec.maxBytes || bytes.length<=spec.maxBytes)return new Blob([bytes],{type:'image/jpeg'});
   }
   throw new Error('照片文件过大，请重新拍摄后导出。');

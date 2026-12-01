@@ -2,6 +2,7 @@ import { ImageSegmenter } from '@mediapipe/tasks-vision';
 import wasmLoaderPath from '../node_modules/@mediapipe/tasks-vision/wasm/vision_wasm_nosimd_internal.js?url';
 import wasmBinaryPath from '../node_modules/@mediapipe/tasks-vision/wasm/vision_wasm_nosimd_internal.wasm?url';
 import {loadImage,makeCanvas,resizePhoto} from './photos';
+import {matchesTone} from './tones';
 import type {Spec} from './specs';
 
 /** 获取独立的前景概率图，释放模型和推理结果持有的内存。 */
@@ -31,20 +32,19 @@ export async function inspectBackground(canvas:HTMLCanvasElement,spec:Spec):Prom
   const ctx=aligned.getContext('2d')!;
   ctx.drawImage(canvas,0,0,mask.width,mask.height);
   const pixels=ctx.getImageData(0,0,mask.width,mask.height).data;
-  const threshold=spec.code==='SG'?240:spec.code==='US'?220:190;
   let total=0,valid=0,sum=0,squares=0;
   for(let i=0;i<mask.confidence.length;i++){
     if(mask.confidence[i]>.04)continue;
     const pos=i*4,r=pixels[pos],g=pixels[pos+1],b=pixels[pos+2];
     const light=(r+g+b)/3;
     total++;sum+=light;squares+=light*light;
-    if(light>=threshold && Math.max(r,g,b)-Math.min(r,g,b)<(spec.code==='SG'?14:30))valid++;
+    if(matchesTone(r,g,b,spec.tone))valid++;
   }
   return total>mask.confidence.length*.04 && valid/total>.975 && squares/total-(sum/total)**2<150;
 }
 
-/** 使用本机人像分割模型将人物轮廓之外的区域合成为纯白色。 */
-export async function whitenBackground(image:HTMLImageElement):Promise<HTMLImageElement>{
+/** 使用本机人像分割模型将人物轮廓之外的区域合成为模板指定的纯色。 */
+export async function replaceBackground(image:HTMLImageElement,fill:string):Promise<HTMLImageElement>{
   const canvas=resizePhoto(image,1800);
   const mask=await segmentPerson(canvas);
   const alphaCanvas=makeCanvas(mask.width,mask.height);
@@ -60,7 +60,7 @@ export async function whitenBackground(image:HTMLImageElement):Promise<HTMLImage
   ctx.globalCompositeOperation='destination-in';
   ctx.drawImage(alphaCanvas,0,0,canvas.width,canvas.height);
   ctx.globalCompositeOperation='destination-over';
-  ctx.fillStyle='#fff';
+  ctx.fillStyle=fill;
   ctx.fillRect(0,0,canvas.width,canvas.height);
   return loadImage(canvas.toDataURL('image/png'));
 }

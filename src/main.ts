@@ -1,6 +1,7 @@
 import './style.css';
 import { renderIcons } from './icons';
-import { SPECS, type Spec } from './specs';
+import {mountPicker} from './picker';
+import { SPECS, COUNTRY_COUNT, sizeLabel, type Spec } from './specs';
 import { checkBackground, drawPhoto, encodePhoto, loadImage, makeCanvas, type Crop } from './photos';
 import { generatePhoto } from './google';
 
@@ -9,11 +10,13 @@ function el<T extends HTMLElement=HTMLElement>(id:string):T{return document.getE
 const CANVAS=el<HTMLCanvasElement>('canvas');
 const DIALOG=el<HTMLDialogElement>('dialog');
 const FILE=el<HTMLInputElement>('file');
-const COUNTRY=el<HTMLSelectElement>('country');
+const COUNTRY=el<HTMLButtonElement>('country');
 const ZOOM=el<HTMLInputElement>('zoom');
-const OPTIONS=SPECS.map(spec=>'<option value="'+spec.code+'">'+spec.flag+'　'+spec.name+' · '+spec.english+'</option>').join('');
 let spec=SPECS[0],mode:'standard'|'ai'='standard';
 let sample:HTMLImageElement|null=null,original:HTMLImageElement|null=null,white:HTMLImageElement|null=null,generated:HTMLImageElement|null=null;
+let sampleCutout:HTMLImageElement|null=null;
+let preparingCutout:Promise<void>|null=null;
+let fromCamera=false;
 let crop:Crop={zoom:1,x:0,y:0},fileName='',apiKey='',toastTimer=0,revision=0,fileJob=0;
 let cameraStream:MediaStream|null=null,dialogSession=0,generation:AbortController|null=null,working=false;
 
@@ -25,7 +28,22 @@ function notify(message:string):void{
   toastTimer=window.setTimeout(()=>el('toast').classList.remove('show'),4500);
 }
 /** 返回当前模式下正在预览的照片。 */
-function currentImage(){return (mode==='ai'?generated:white)??original??sample;}
+function currentImage(){return (mode==='ai'?generated:white)??original??(spec.fill.toLowerCase()!=='#ffffff' && sampleCutout ? sampleCutout : sample);}
+/** 首次切换有色模板时提取示例前景，后续直接用模板颜色合成。 */
+function prepareSample():Promise<void>|null{
+  if(original || !sample || sampleCutout || spec.fill.toLowerCase()==='#ffffff')return null;
+  if(preparingCutout)return preparingCutout;
+  const source=sample;
+  preparingCutout=(async()=>{
+    try{
+      const {replaceBackground}=await import('./background');
+      sampleCutout=await replaceBackground(source,'transparent');
+      render();
+    }catch{notify('示例底色未能切换，可上传原照使用该模板。');}
+    finally{preparingCutout=null;}
+  })();
+  return preparingCutout;
+}
 /** 还原到原始比例下的中心构图。 */
 function resetCrop():void{crop={zoom:1,x:0,y:0};ZOOM.value='1';el('zoomText').textContent='100%';}
 /** 根据目的地及图源更新规格、画布和操作状态。 */
@@ -33,21 +51,23 @@ function render():void{
   el('flag').textContent=spec.flag;
   el('countryText').textContent=spec.name;
   el('countryEnglish').textContent=spec.english;
-  el('mm').textContent=spec.mmWidth+' × '+spec.mmHeight+' mm';
+  el('mm').textContent=sizeLabel(spec);
+  el('regionLabel').textContent=spec.region;
+  el('scopeLabel').textContent=spec.scope+(spec.referenceOnly?' · 构图参考':'');
   el('bgSpec').textContent=spec.background;
-  el('widthLabel').textContent=spec.mmWidth+' mm';
-  el('heightLabel').textContent=spec.mmHeight+' mm';
+  el('widthLabel').textContent=spec.mm ? spec.mm[0]+' mm' : spec.width+' px';
+  el('heightLabel').textContent=spec.mm ? spec.mm[1]+' mm' : spec.height+' px';
   el('stageCode').textContent=spec.code;
   el('pixels').textContent=spec.width+' × '+spec.height+' px';
   el('presetTag').textContent=spec.name+'签证照';
   document.querySelector<HTMLElement>('.photo-area')!.style.setProperty('--ratio',String(spec.width/spec.height));
   const image=currentImage();
-  if(image)drawPhoto(CANVAS,image,spec,crop);
+  if(image)drawPhoto(CANVAS,image,spec,crop,image===sampleCutout?spec.fill:'#ffffff');
   el('edit').hidden=!original;
   el('aiBox').hidden=mode!=='ai';
   el('privacy').hidden=mode==='ai';
   el('whiten').hidden=mode==='ai';
-  el('whiten').lastChild!.textContent=white?'恢复原背景':'换白底';
+  el('whiten').lastChild!.textContent=white?'恢复原背景':spec.fill.toLowerCase()==='#ffffff'?'换白底':'换为规格底色';
   el('sourceLabel').textContent=mode==='ai'?'参考照片':'照片来源';
   el('ai').setAttribute('aria-pressed',String(mode==='ai'));
   el('standard').setAttribute('aria-pressed',String(mode==='standard'));
@@ -83,7 +103,8 @@ function showDialog(title:string,html:string):number{
 /** 关闭当前工具弹窗。 */
 function closeDialog():void{stopCamera();dialogSession++;DIALOG.close();}
 /** 设置新的原图，并清空与旧图关联的派生结果。 */
-function applySource(image:HTMLImageElement,name:string):void{
+function applySource(image:HTMLImageElement,name:string,camera=false):void{
+  fromCamera=camera;
   invalidate();
   original=image;white=null;generated=null;fileName=name;
   resetCrop();render();
@@ -120,16 +141,24 @@ function settings():void{
     apiKey=value;closeDialog();render();notify('Google 密钥已配置。');
   };
 }
-/** 查看各国模板的适用范围、图像参数及官方原文。 */
-function guide():void{
-  showDialog('签证照片规格指南','<label class="field-title" for="guideCountry">目的地国家</label><select class="dialog-select" id="guideCountry">'+OPTIONS+'</select><div id="guideDetails"></div>');
-  const select=el<HTMLSelectElement>('guideCountry');select.value=spec.code;
-  /** 更新选中目的地的官方信息。 */
-  function showSpec():void{
-    const item=SPECS.find(entry=>entry.code===select.value)!;
-    el('guideDetails').innerHTML='<h3>'+item.scope+'</h3><div class="detail"><div><span>照片尺寸</span><b>'+item.mmWidth+' × '+item.mmHeight+' mm</b></div><div><span>本工具导出</span><b>'+item.width+' × '+item.height+' px · JPG</b></div><div><span>背景要求</span><b>'+item.background+'</b></div></div><p>'+item.notes+'</p><p class="notice">申请类别和递交方式会影响要求。提交前请核对受理使领馆的最新说明。</p><a href="'+item.url+'" target="_blank" rel="noopener noreferrer">查看官方要求 ↗</a>';
+/** 切换国家时丢弃与上一规格的底色、尺寸相关的派生结果。 */
+function chooseSpec(item:Spec):void{
+  closeDialog();
+  if(item.code!==spec.code){
+    invalidate();spec=item;white=null;generated=null;resetCrop();render();void prepareSample();
   }
-  select.onchange=showSpec;showSpec();
+  COUNTRY.focus();
+}
+/** 制作台与规格指南共用目的地查找入口。 */
+function openPicker(current:Spec,onPick:(item:Spec)=>void):void{
+  showDialog('选择目的地','<div id="destinationPicker"></div>');
+  mountPicker(el('destinationPicker'),current,onPick);
+}
+/** 展示选中渠道的纸质或数字规格，允许直接采用当前模板。 */
+function guide(item:Spec=spec):void{
+  showDialog('签证照片规格指南','<button class="outline guide-picker" id="guideCountry"><b>'+item.flag+'　'+item.name+'</b><span>切换目的地 ▾</span></button><h3>'+item.scope+'</h3><div class="detail"><div><span>'+(item.referenceOnly?'参考尺寸':'模板尺寸')+'</span><b>'+sizeLabel(item)+'</b></div><div><span>本工具导出</span><b>'+item.width+' × '+item.height+' px · JPG</b></div><div><span>背景要求</span><b>'+item.background+'</b></div></div><p>'+item.notes+'</p><p class="notice">'+(item.referenceOnly?'本模板用于构图参考，请核对受理机构要求后提交。':'提交前请核对申请类别与受理机构的最新说明。')+'</p><a href="'+item.url+'" target="_blank" rel="noopener noreferrer">查看官方要求 ↗</a><div class="dialog-actions"><button class="primary" id="usePreset">使用此模板</button></div>');
+  el('guideCountry').onclick=()=>openPicker(item,guide);
+  el('usePreset').onclick=()=>chooseSpec(item);
 }
 /** 请求实时摄像头；若权限被拒则保留文件导入入口。 */
 async function camera():Promise<void>{
@@ -149,7 +178,7 @@ async function camera():Promise<void>{
       const frame=makeCanvas(video.videoWidth,video.videoHeight);frame.getContext('2d')!.drawImage(video,0,0);
       const image=await loadImage(frame.toDataURL('image/jpeg',.97));
       if(session!==dialogSession)return;
-      fileJob++;applySource(image,'摄像头拍摄');closeDialog();notify('已拍摄，可调整构图后导出。');
+      fileJob++;applySource(image,'摄像头拍摄',true);closeDialog();notify('已拍摄，可调整构图后导出。');
     };
   }catch{
     if(session===dialogSession){stopCamera();el('cameraMessage').textContent='摄像头未能开启。请检查浏览器权限和设备连接，或选择本机照片。';}
@@ -162,9 +191,9 @@ async function whiten():Promise<void>{
   const token=revision;
   working=true;render();el('whiten').lastChild!.textContent='正在换底…';
   try{
-    const {whitenBackground}=await import('./background');
-    const result=await whitenBackground(original);
-    if(token===revision){white=result;notify('已换为白底，请检查头发和肩部边缘。');}
+    const {replaceBackground}=await import('./background');
+    const result=await replaceBackground(original,spec.fill);
+    if(token===revision){white=result;notify('已按模板换底，请检查头发和肩部边缘。');}
   }catch(error){if(token===revision)notify(error instanceof Error && error.message.includes('轮廓')?error.message:'本机人像分割失败，请换用清晰正面照或在白墙前重新拍摄。');}
   finally{if(token===revision){working=false;render();}}
 }
@@ -183,8 +212,8 @@ async function generate():Promise<void>{
     if(token!==revision)return;
     const draft=makeCanvas(spec.width,spec.height);
     drawPhoto(draft,result,spec,{zoom:1,x:0,y:0});
-    const {inspectBackground,whitenBackground}=await import('./background');
-    if(!await inspectBackground(draft,spec))result=await whitenBackground(result);
+    const {inspectBackground,replaceBackground}=await import('./background');
+    if(!await inspectBackground(draft,spec))result=await replaceBackground(result,spec.fill);
     if(token===revision){generated=result;resetCrop();notify('参考照片已生成，可调整构图并导出。');}
   }catch(error){
     if(token===revision)notify(controller.signal.aborted?'生成超时，请稍后重试。':error instanceof TypeError?'无法连接 Google，请检查网络后重试。':error instanceof Error?error.message:'生成失败，请重试。');
@@ -193,6 +222,13 @@ async function generate():Promise<void>{
 /** 导出前复核自动检查和人工核验项目，使用实际画布生成文件。 */
 async function exportPhoto():Promise<void>{
   if(!currentImage()){notify('正在载入照片，请稍后重试。');return;}
+  const pending=prepareSample();
+  if(pending){
+    const session=showDialog('准备示例照片','<p role="status">正在按模板设置示例底色…</p>');
+    await pending;
+    if(session!==dialogSession||!DIALOG.open)return;
+    if(!sampleCutout){closeDialog();return;}
+  }
   const isSample=!original;
   const altered=mode==='ai'?!!generated:!!white;
   let pass=checkBackground(CANVAS,spec);
@@ -205,10 +241,12 @@ async function exportPhoto():Promise<void>{
     }catch{pass=false;inspectionFailed=true;}
     if(session!==dialogSession||!DIALOG.open)return;
   }
-  const isReference=isSample||altered||!pass;
-  const tag=isSample?'示例照片':altered?'参考样张':!pass?'待复核照片':'签证照片';
-  const note=isSample?'当前预览为示例人像。你可以下载示例，或关闭此窗口后上传自己的照片。':altered?'这张照片经过数字处理，仅供参考。正式申请请使用符合受理机构要求的近期原片。':inspectionFailed?'未能完成本机背景检测，请复核背景后重拍或保存待复核样张。':pass?'已检查识别出的背景区域，底色和均匀度通过初筛。请核对整幅照片的背景、头部比例、表情和拍摄日期。':'背景检测未通过。建议在规定颜色的纯色背景前重新拍摄。本次可保存待复核样张。';
-  showDialog('导出'+tag,'<div class="detail"><div><span>目的地</span><b>'+spec.name+' · '+spec.scope+'</b></div><div><span>电子文件</span><b>'+spec.width+' × '+spec.height+' px · JPG</b></div><div><span>打印尺寸</span><b>'+spec.mmWidth+' × '+spec.mmHeight+' mm</b></div></div><p class="notice">'+note+'</p><p>'+spec.notes+'</p><a href="'+spec.url+'" target="_blank" rel="noopener noreferrer">核对官方照片要求 ↗</a>'+(!isReference?'<label class="check"><input type="checkbox" id="confirmExport">我已核对整张照片的背景及人物构图。</label>':'')+'<div class="dialog-actions"><button class="outline" id="cancelExport">返回调整</button><button class="primary" id="download" '+(!isReference?'disabled':'')+'>下载'+tag+'</button></div><p class="msg" id="exportError" role="alert"></p>');
+  const requiresStudio=fromCamera && (spec.code==='MY'||spec.code==='TH');
+  const reviewOnly=spec.referenceOnly||requiresStudio;
+  const isReference=isSample||altered||!pass||reviewOnly;
+  const tag=isSample?'示例照片':altered||reviewOnly?'参考样张':!pass?'待复核照片':'签证照片';
+  const note=isSample?'当前预览为示例人像。你可以下载示例，或关闭此窗口后上传自己的照片。':altered?'这张照片经过数字处理，仅供参考。正式申请请使用符合受理机构要求的近期原片。':requiresStudio?'本次为摄像头拍摄。该渠道对照片来源有专门要求，请按下方说明提供原照。':spec.referenceOnly?'此模板用于构图参考。请核对受理机构的照片尺寸及采集方式。':inspectionFailed?'未能完成本机背景检测，请复核背景后重拍或保存待复核样张。':pass?'已检查识别出的背景区域，底色和均匀度通过初筛。请核对整幅照片的背景、头部比例、表情和拍摄日期。':'背景检测未通过。建议在规定颜色的纯色背景前重新拍摄。本次可保存待复核样张。';
+  showDialog('导出'+tag,'<div class="detail"><div><span>目的地</span><b>'+spec.name+' · '+spec.scope+'</b></div><div><span>电子文件</span><b>'+spec.width+' × '+spec.height+' px · JPG</b></div>'+(spec.mm?'<div><span>'+(spec.referenceOnly?'参考尺寸':'打印尺寸')+'</span><b>'+sizeLabel(spec)+'</b></div>':'')+'</div><p class="notice">'+note+'</p><p>'+spec.notes+'</p><a href="'+spec.url+'" target="_blank" rel="noopener noreferrer">核对官方照片要求 ↗</a>'+(!isReference?'<label class="check"><input type="checkbox" id="confirmExport">我已核对整张照片的背景及人物构图。</label>':'')+'<div class="dialog-actions"><button class="outline" id="cancelExport">返回调整</button><button class="primary" id="download" '+(!isReference?'disabled':'')+'>下载'+tag+'</button></div><p class="msg" id="exportError" role="alert"></p>');
   el('cancelExport').onclick=closeDialog;
   const button=el<HTMLButtonElement>('download');
   if(!isReference)el<HTMLInputElement>('confirmExport').onchange=(event)=>{button.disabled=!(event.target as HTMLInputElement).checked;};
@@ -222,7 +260,7 @@ async function exportPhoto():Promise<void>{
       document.body.append(anchor);anchor.click();anchor.remove();
       window.setTimeout(()=>URL.revokeObjectURL(href),60000);
       closeDialog();notify('照片已导出为 JPG。');
-    }catch{el('exportError').textContent='照片编码失败，请重新载入照片后重试。';button.disabled=false;}
+    }catch(error){el('exportError').textContent=error instanceof Error?error.message:'照片编码失败，请重新载入照片后重试。';button.disabled=false;}
   };
 }
 /** 绑定拖动及键盘微调，坐标始终转换为输出照片的像素。 */
@@ -250,10 +288,11 @@ function bindCrop():void{
 }
 /** 启动制作台。 */
 async function start():Promise<void>{
-  renderIcons();COUNTRY.innerHTML=OPTIONS;
-  COUNTRY.onchange=()=>{invalidate();spec=SPECS.find(item=>item.code===COUNTRY.value)!;generated=null;resetCrop();render();};
+  renderIcons();
+  el('coverage').textContent='覆盖 '+COUNTRY_COUNT+' 个国家';
+  COUNTRY.onclick=()=>openPicker(spec,chooseSpec);
   el('workspace').onclick=()=>window.scrollTo({top:0,behavior:'smooth'});
-  el('guide').onclick=guide;el('settings').onclick=settings;
+  el('guide').onclick=()=>guide();el('settings').onclick=settings;
   el('close').onclick=closeDialog;
   DIALOG.oncancel=()=>{stopCamera();dialogSession++;};
   DIALOG.onclick=event=>{if(event.target===DIALOG){const rect=DIALOG.getBoundingClientRect();if(event.clientX<rect.left||event.clientX>rect.right||event.clientY<rect.top||event.clientY>rect.bottom)closeDialog();}};
@@ -270,6 +309,6 @@ async function start():Promise<void>{
   el('help').onclick=()=>showDialog('使用帮助','<h3>制作签证照片</h3><p>选择目的地，上传正面照或使用摄像头拍摄。拖动预览调整位置，用缩放控件调整头部大小。预览尺标和蓝色裁切线只用于校对。</p><h3>拍摄与打印</h3><p>请站在均匀照明的纯色墙面前，正对镜头。导出时核对目的地要求。打印请使用页面所示尺寸并关闭自动缩放。</p><h3>AI 生成 Beta</h3><p>在 API 设置中填写 Google 密钥。选择参考照片，描述背景与光照后生成。AI 图像及数字换底样张仅供构图参考。</p>');
   window.addEventListener('pagehide',()=>{stopCamera();generation?.abort();});
   bindCrop();render();
-  try{sample=await loadImage('/sample-portrait.webp');render();}catch{notify('示例照片未能载入，仍可上传自己的照片。');}
+  try{sample=await loadImage('/sample-portrait.webp');render();void prepareSample();}catch{notify('示例照片未能载入，仍可上传自己的照片。');}
 }
 void start();

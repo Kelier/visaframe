@@ -6,7 +6,7 @@ interface Interaction {steps?:{type:string;content?:ImageBlock[]}[];error?:{mess
 /** 直接调用 Google 原生图像接口，密钥仅在请求头中使用。 */
 export async function generatePhoto(key:string,image:HTMLImageElement,spec:Spec,prompt:string,signal:AbortSignal):Promise<HTMLImageElement>{
   const data=resizePhoto(image,1536).toDataURL('image/jpeg',.92).split(',')[1];
-  const instruction='Generate a photographic composition reference of the same adult or child as the supplied photograph. Preserve identity, facial proportions, age, and skin texture. Front-facing neutral expression, visible shoulders, even lighting, plain white background. No text, stamps or border. Target country '+spec.name+'; intended crop '+spec.width+' x '+spec.height+' pixels. Additional lighting and framing preferences: '+prompt;
+  const instruction='Generate a photographic composition reference of the same adult or child as the supplied photograph. Preserve identity, facial proportions, age, and skin texture. Front-facing neutral expression, visible shoulders, even lighting, uniform solid background in '+spec.fill+'. No text, stamps or border. Target country '+spec.name+'; intended crop '+spec.width+' x '+spec.height+' pixels. Additional lighting and framing preferences: '+prompt;
   const response=await fetch('https://generativelanguage.googleapis.com/v1beta/interactions',{
     method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':key,'Api-Revision':'2026-05-20'},signal,
     body:JSON.stringify({model:'gemini-nano-banana-2.1',store:false,input:[{type:'text',text:instruction},{type:'image',mime_type:'image/jpeg',data}],response_format:{type:'image',aspect_ratio:spec.width===spec.height?'1:1':'3:4'}})

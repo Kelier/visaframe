@@ -2,10 +2,12 @@
 <html lang="zh-CN" data-type="software"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#f6f8fc"><meta name="description" content="签照 VisaFrame 签证照片工作室，按目的地规格拍摄、裁切、预览和导出照片。"><title>签照 VisaFrame · 签证照片工作室</title><link rel="icon" href="/brand.svg"></head><body>
 <header><div class="headwrap"><a href="./" class="brand" aria-label="签照 VisaFrame 首页"><span class="mark"><i data-icon="scan-face"></i></span><b>VisaFrame</b><span class="brand-cn">签照</span></a>
 <nav aria-label="主导航"><button id="workspace" class="nav-current"><i data-icon="panels-top-left"></i>照片工作台</button><button id="guide"><i data-icon="book-open"></i>规格指南</button></nav><button class="settings" id="settings"><i data-icon="settings-2"></i>API 设置</button></div></header>
-<main><section class="hero"><img class="hero-art" src="/travel-collage.webp" alt=""><div class="hero-copy"><span class="eyebrow"><i data-icon="earth"></i> VISA PHOTO STUDIO</span><h1>签证照片工作室<span>.</span></h1><p>选择目的地，制作适合签证申请的证件照。</p></div></section>
+<main><section class="hero"><img class="hero-art" src="/travel-collage.webp" alt=""><div class="hero-copy"><span class="eyebrow"><i data-icon="earth"></i> VISA PHOTO STUDIO</span><h1>签证照片工作室<span>.</span></h1><p><span id="coverage">按目的地选择规格</span>，制作适合签证申请的证件照。</p></div></section>
 <div class="panels"><section class="panel controls"><div class="panel-heading"><h2><span class="heading-icon"><i data-icon="sliders-horizontal"></i></span>制作设置</h2></div>
 <div class="tabs" role="group" aria-label="制作模式"><button id="standard" aria-pressed="true"><i data-icon="crop"></i>标准制作</button><button id="ai" aria-pressed="false"><i data-icon="sparkles"></i>AI 生成 <small>BETA</small></button></div>
-<label class="field-title" for="country">目的地国家</label><div class="country-wrap"><span id="flag">🇺🇸</span><b id="countryText">美国</b><span id="countryEnglish">United States</span><i data-icon="chevron-down"></i><select id="country" aria-label="目的地国家"></select></div>
+<div class="source-label field-title"><label for="country">目的地国家或签证</label><span id="regionLabel"></span></div>
+<button id="country" class="country-wrap" aria-haspopup="dialog"><span id="flag">🇺🇸</span><b id="countryText">美国</b><span id="countryEnglish">United States</span><i data-icon="chevron-down"></i></button>
+<p id="scopeLabel" class="scope-label"></p>
 <div class="spec-strip"><div><span><i data-icon="ruler"></i>照片尺寸</span><b id="mm"></b></div><div><span><i data-icon="droplet"></i>背景要求</span><b id="bgSpec"></b></div></div>
 <div class="field-title source-label"><label for="file" id="sourceLabel">照片来源</label><span id="fileName"></span></div>
 <button id="upload" class="drop"><span class="upload-icon"><i data-icon="image-plus"></i></span><strong><em>点击上传</em> 或拖入照片</strong><small>JPG、PNG、WebP · 最大 20 MB</small></button><input id="file" type="file" accept="image/jpeg,image/png,image/webp" hidden>
