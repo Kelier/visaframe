@@ -1,0 +1,1 @@
+module.exports = { preset:'ts-jest', testEnvironment:'node',testMatch:['**/*.test.ts'],transform:{'^.+\\.tsx?$':['ts-jest',{tsconfig:{target:'ES2022',module:'CommonJS',lib:['ES2022','DOM'],types:['jest'],strict:true}}]} };
