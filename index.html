@@ -1,8 +1,8 @@
 <!doctype html>
 <html lang="zh-CN" data-type="software"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#f6f8fc"><meta name="description" content="签照 VisaFrame 签证照片工作室，按目的地规格拍摄、裁切、预览和导出照片。"><title>签照 VisaFrame · 签证照片工作室</title><link rel="icon" href="/brand.svg"></head><body>
 <header><div class="headwrap"><a href="./" class="brand" aria-label="签照 VisaFrame 首页"><span class="mark"><i data-icon="scan-face"></i></span><b>VisaFrame</b><span class="brand-cn">签照</span></a>
-<nav aria-label="主导航"><button id="workspace" class="nav-current"><i data-icon="panels-top-left"></i>照片工作台</button><button id="guide"><i data-icon="book-open"></i>规格指南</button></nav><button class="settings" id="settings"><i data-icon="settings-2"></i>API 设置</button></div></header>
-<main><section class="hero"><img class="hero-art" src="/travel-collage.webp" alt=""><div class="hero-copy"><span class="eyebrow"><i data-icon="earth"></i> VISA PHOTO STUDIO</span><h1>签证照片工作室<span>.</span></h1><p><span id="coverage">按目的地选择规格</span>，制作适合签证申请的证件照。</p></div></section>
+<nav aria-label="主导航"><button id="workspace" class="nav-current"><i data-icon="panels-top-left"></i>照片工作台</button><button id="documents"><i data-icon="scan-line"></i>证件扫描</button><button id="guide"><i data-icon="book-open"></i>规格指南</button></nav><button class="settings" id="settings"><i data-icon="settings-2"></i>API 设置</button></div></header>
+<main id="photoStudio"><section class="hero"><img class="hero-art" src="/travel-collage.webp" alt=""><div class="hero-copy"><span class="eyebrow"><i data-icon="earth"></i> VISA PHOTO STUDIO</span><h1>签证照片工作室<span>.</span></h1><p><span id="coverage">按目的地选择规格</span>，制作适合签证申请的证件照。</p></div></section>
 <div class="panels"><section class="panel controls"><div class="panel-heading"><h2><span class="heading-icon"><i data-icon="sliders-horizontal"></i></span>制作设置</h2></div>
 <div class="tabs" role="group" aria-label="制作模式"><button id="standard" aria-pressed="true"><i data-icon="crop"></i>标准制作</button><button id="ai" aria-pressed="false"><i data-icon="sparkles"></i>AI 生成 <small>BETA</small></button></div>
 <div class="source-label field-title"><label for="country">目的地国家或签证</label><span id="regionLabel"></span></div>
@@ -20,5 +20,6 @@
 </div>
 <div class="preview-meta"><span id="presetTag"></span><span id="pixels"></span><span>JPG</span></div><button class="primary" id="export"><i data-icon="download"></i>导出照片</button>
 </section></div></main>
+<main id="scanStudio" hidden></main>
 <footer><span><i data-icon="scan-face"></i>VisaFrame <em>/</em> 签照</span><button id="help"><i data-icon="circle-help"></i>使用帮助</button></footer>
 <dialog id="dialog"><div class="dialog-head"><h2 id="dialogTitle"></h2><button id="close" class="icon-only" aria-label="关闭"><i data-icon="x"></i></button></div><div id="dialogBody"></div></dialog><div id="toast" role="status" aria-live="polite"></div><script type="module" src="/src/main.ts"></script></body></html>

@@ -297,7 +297,26 @@ async function start():Promise<void>{
   renderIcons();
   el('coverage').textContent='覆盖 '+COUNTRY_COUNT+' 个国家';
   COUNTRY.onclick=()=>openPicker(spec,chooseSpec);
-  el('workspace').onclick=()=>window.scrollTo({top:0,behavior:'smooth'});
+  /** 使用地址片段保存工作台位置，切换板块时保留当前制作进度。 */
+  async function switchStudio():Promise<void>{
+    const scanning=location.hash==='#scan';
+    el('photoStudio').hidden=scanning;
+    el('scanStudio').hidden=!scanning;
+    el('workspace').classList.toggle('nav-current',!scanning);
+    el('documents').classList.toggle('nav-current',scanning);
+    el('workspace').setAttribute('aria-pressed',String(!scanning));
+    el('documents').setAttribute('aria-pressed',String(scanning));
+    if(scanning){
+      try{
+        const {mountScanner}=await import('./scanner/studio');
+        mountScanner(el('scanStudio'));
+      }catch{el('scanStudio').textContent='扫描工作台载入失败，请刷新页面重试。';}
+    }
+  }
+  el('workspace').onclick=()=>{location.hash='photos';window.scrollTo({top:0});};
+  el('documents').onclick=()=>{location.hash='scan';window.scrollTo({top:0});};
+  window.addEventListener('hashchange',()=>void switchStudio());
+  void switchStudio();
   el('guide').onclick=()=>guide();el('settings').onclick=settings;
   el('close').onclick=closeDialog;
   DIALOG.oncancel=()=>{stopCamera();dialogSession++;};

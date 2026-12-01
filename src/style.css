@@ -30,3 +30,10 @@ button.country-wrap:hover{border-color:#a9bbd8;background:#fafcff}
 .destination-info strong{font-size:15px;font-weight:600}.destination-info small{font-size:12px;color:#63728a}
 .country-code{margin-left:auto;color:#667b9a;font:11px ui-monospace,monospace}
 .guide-picker{width:100%;padding:11px 14px;justify-content:space-between;margin-bottom:15px;text-align:left}
+@media(max-width:700px){
+  header{height:auto}
+  .headwrap{height:auto;min-height:55px;flex-wrap:wrap;gap:0;justify-content:space-between;padding-top:9px}
+  .headwrap nav{order:3;width:100%;margin:7px 0 0;justify-content:space-between}
+  .headwrap nav button,.headwrap nav #workspace{width:auto;display:inline-flex;gap:5px;font-size:13px;height:38px;padding:0 4px}
+  .settings{margin-left:auto}
+}
