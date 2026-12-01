@@ -11,3 +11,5 @@ dialog{width:min(460px,calc(100% - 28px));max-height:88dvh;overflow:auto;backgro
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}
 @media(min-width:701px){.hero-art{width:55%;object-fit:contain;object-position:100% center;background:linear-gradient(90deg,transparent,#e4eefa 60%)}}
 @media(max-width:700px){.hero-art{width:42%;mask-image:linear-gradient(90deg,transparent,#000 53%)}.hero p{max-width:190px}}
+@media(max-width:700px){.panels{grid-template-columns:minmax(0,1fr)}.panel{min-width:0}}
+@media(max-width:360px){.photo-area{width:calc(184px * var(--ratio))}.stage{padding-inline:18px}.privacy{align-items:flex-start}.hero h1{font-size:28px}.hero-art{width:36%}}
